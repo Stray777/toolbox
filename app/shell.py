@@ -2,6 +2,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import ttk
 
+from app.styles import configure as apply_styles, C
 from core.settings_store import JsonSettingsStore
 from core.undo_store import FileUndoStore
 from plugins.rename_tool.controller import RenameController
@@ -20,6 +21,7 @@ class ToolboxShell:
         self.root = None
         self._workspace = None
         self._view = None
+        self._nav_buttons = {}
 
     def mainloop(self):
         self._ensure_root()
@@ -33,25 +35,43 @@ class ToolboxShell:
             self.root = TkinterDnD.Tk()
         else:
             self.root = tk.Tk()
+
+        apply_styles(self.root)
+
         self.root.title("工具箱")
         self.root.geometry("1024x720")
         self.root.minsize(900, 600)
 
-        container = ttk.Frame(self.root, padding=16)
+        # Set root background
+        self.root.configure(background=C["bg"])
+
+        container = ttk.Frame(self.root, padding=16, style="Card.TFrame")
         container.pack(fill="both", expand=True)
 
-        nav = ttk.Frame(container)
+        # Navigation rail
+        nav = ttk.Frame(container, style="Card.TFrame")
         nav.pack(side="left", fill="y", padx=(0, 16))
 
-        self._workspace = ttk.Frame(container)
+        # Nav header
+        ttk.Label(
+            nav, text="工具箱", font=("Segoe UI", 14, "bold"),
+            foreground=C["nav_active"], style="TLabel",
+        ).pack(anchor="w", pady=(0, 16))
+
+        self._workspace = ttk.Frame(container, style="Card.TFrame")
         self._workspace.pack(side="left", fill="both", expand=True)
 
         for plugin in self.registry:
-            ttk.Button(
+            btn = ttk.Button(
                 nav,
                 text=plugin.title,
+                style="Nav.TButton",
                 command=lambda plugin_id=plugin.plugin_id: self.select_plugin(plugin_id),
-            ).pack(fill="x", pady=(0, 8))
+            )
+            btn.pack(fill="x", pady=(0, 6))
+            self._nav_buttons[plugin.plugin_id] = btn
+            if plugin.plugin_id == self.active_plugin_id:
+                btn.configure(style="Nav.Active.TButton")
 
         if self.active_plugin_id:
             self.select_plugin(self.active_plugin_id)
@@ -61,6 +81,10 @@ class ToolboxShell:
 
         if self._workspace is None:
             return
+
+        # Update nav button active states
+        for pid, btn in self._nav_buttons.items():
+            btn.configure(style="Nav.Active.TButton" if pid == plugin_id else "Nav.TButton")
 
         for child in self._workspace.winfo_children():
             child.destroy()
