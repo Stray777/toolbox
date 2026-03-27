@@ -7,6 +7,8 @@ def build_items_from_paths(paths, sort_mode):
 
     if sort_mode == "natural":
         ordered_paths.sort(key=lambda current: natural_sort_key(current.name))
+    elif sort_mode == "modified":
+        ordered_paths.sort(key=lambda current: current.stat().st_mtime)
 
     items = []
     for index, path in enumerate(ordered_paths, start=1):
@@ -22,3 +24,8 @@ def build_items_from_paths(paths, sort_mode):
         )
 
     return items
+
+
+def reindex_items(items):
+    for index, item in enumerate(items):
+        item.order = index

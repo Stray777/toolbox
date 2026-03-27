@@ -1,5 +1,8 @@
 from pathlib import Path
 
+from core.undo_store import FileUndoStore
+from plugins.rename_tool.controller import RenameController
+
 from core.rename_engine import execute_rename_batch, undo_rename_batch
 
 
@@ -28,4 +31,19 @@ def test_undo_rename_batch_restores_latest_successful_batch(tmp_path: Path):
     execute_rename_batch(pairs)
     undo_rename_batch([(tmp_path / "chapter.txt", tmp_path / "01-chapter.txt")])
 
+    assert source.exists()
+
+
+def test_controller_execute_and_undo_round_trip(tmp_path: Path):
+    source = tmp_path / "cover.png"
+    source.write_text("cover", encoding="utf-8")
+    controller = RenameController(
+        undo_store=FileUndoStore(tmp_path / "undo.json"),
+    )
+
+    controller.import_paths([source])
+    controller.execute()
+    assert (tmp_path / "01-cover.png").exists()
+
+    controller.undo_last_batch()
     assert source.exists()

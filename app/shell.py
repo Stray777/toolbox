@@ -1,8 +1,16 @@
 import tkinter as tk
+from pathlib import Path
 from tkinter import ttk
 
+from core.settings_store import JsonSettingsStore
+from core.undo_store import FileUndoStore
 from plugins.rename_tool.controller import RenameController
 from plugins.rename_tool.view import RenameToolView
+
+try:
+    from tkinterdnd2 import TkinterDnD
+except ImportError:  # pragma: no cover - optional runtime dependency
+    TkinterDnD = None
 
 
 class ToolboxShell:
@@ -21,9 +29,13 @@ class ToolboxShell:
         if self.root is not None:
             return
 
-        self.root = tk.Tk()
+        if TkinterDnD is not None:
+            self.root = TkinterDnD.Tk()
+        else:
+            self.root = tk.Tk()
         self.root.title("Toolbox")
         self.root.geometry("1024x720")
+        self.root.minsize(900, 600)
 
         container = ttk.Frame(self.root, padding=16)
         container.pack(fill="both", expand=True)
@@ -54,9 +66,14 @@ class ToolboxShell:
             child.destroy()
 
         if plugin_id == "rename_tool":
-            controller = RenameController()
+            base_dir = Path.cwd() / ".toolbox_data"
+            controller = RenameController(
+                settings_store=JsonSettingsStore(base_dir / "settings.json"),
+                undo_store=FileUndoStore(base_dir / "undo.json"),
+            )
             self._view = RenameToolView(self._workspace, controller)
             self._view.pack(fill="both", expand=True)
+            self._view.refresh()
 
 
 def build_shell(registry):

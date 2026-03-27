@@ -1,8 +1,13 @@
 from pathlib import Path
+import re
 from typing import Iterable, List, Tuple
 from uuid import uuid4
 
 from core.models import PreviewItem, RenameItem, RenameRule
+
+
+_NUMERIC_PREFIX_PATTERN = re.compile(r"^\d+(?:[._-]\d+)*[._\-\s]*")
+_INVALID_CHARACTERS_PATTERN = re.compile(r'[<>:"/\\|?*]')
 
 
 def build_preview(items: List[RenameItem], rule: RenameRule) -> List[PreviewItem]:
@@ -18,7 +23,10 @@ def build_preview(items: List[RenameItem], rule: RenameRule) -> List[PreviewItem
 
         segments = [str(value).zfill(rule.width) for value in sibling_counters]
         number = rule.separator.join(segments)
-        target_name = rule.template.format(num=number, name=item.original_name)
+        original_name = item.original_name
+        if rule.strip_prefix:
+            original_name = _strip_prefix(original_name, item.is_dir)
+        target_name = rule.template.format(num=number, name=original_name).strip()
         target_path = item.path.with_name(target_name)
 
         preview_items.append(
@@ -32,6 +40,7 @@ def build_preview(items: List[RenameItem], rule: RenameRule) -> List[PreviewItem
             )
         )
 
+    _mark_invalid_targets(preview_items)
     _mark_duplicate_targets(preview_items)
     return preview_items
 
@@ -75,3 +84,26 @@ def _mark_duplicate_targets(preview_items: List[PreviewItem]) -> None:
             for item in duplicates:
                 item.status = "conflict"
                 item.message = "Duplicate target path"
+
+
+def _mark_invalid_targets(preview_items: List[PreviewItem]) -> None:
+    for item in preview_items:
+        if not item.target_name:
+            item.status = "invalid"
+            item.message = "Empty target name"
+        elif _INVALID_CHARACTERS_PATTERN.search(item.target_name):
+            item.status = "invalid"
+            item.message = "Target name contains invalid characters"
+
+
+def _strip_prefix(name: str, is_dir: bool) -> str:
+    if is_dir:
+        stripped = _NUMERIC_PREFIX_PATTERN.sub("", name)
+        return stripped or name
+
+    path = Path(name)
+    suffix = "".join(path.suffixes)
+    stem = path.name[: len(path.name) - len(suffix)] if suffix else path.name
+    stripped_stem = _NUMERIC_PREFIX_PATTERN.sub("", stem)
+    stripped_stem = stripped_stem or stem
+    return "{0}{1}".format(stripped_stem, suffix)

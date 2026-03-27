@@ -28,3 +28,32 @@ def test_controller_indent_updates_nested_numbering(tmp_path):
         "01-chapter",
         "01-01-image.png",
     ]
+
+
+def test_controller_move_item_up_updates_preview_order(tmp_path):
+    controller = RenameController()
+    first = tmp_path / "first.txt"
+    second = tmp_path / "second.txt"
+    first.write_text("first", encoding="utf-8")
+    second.write_text("second", encoding="utf-8")
+
+    controller.import_paths([first, second])
+    controller.move_item_up("2")
+
+    assert [item.target_name for item in controller.preview_items] == [
+        "01-second.txt",
+        "02-first.txt",
+    ]
+
+
+def test_controller_assigns_unique_ids_across_multiple_imports(tmp_path):
+    controller = RenameController()
+    first = tmp_path / "first.txt"
+    second = tmp_path / "second.txt"
+    first.write_text("first", encoding="utf-8")
+    second.write_text("second", encoding="utf-8")
+
+    controller.import_paths([first])
+    controller.import_paths([second])
+
+    assert [item.id for item in controller.items] == ["1", "2"]

@@ -82,3 +82,55 @@ def test_build_preview_marks_duplicate_targets_as_conflicts(tmp_path: Path):
     preview = build_preview(items, rule)
 
     assert [item.status for item in preview] == ["conflict", "conflict"]
+
+
+def test_build_preview_strips_numeric_prefix_when_enabled(tmp_path: Path):
+    items = [
+        RenameItem(
+            id="1",
+            path=tmp_path / "01-cover.png",
+            original_name="01-cover.png",
+            is_dir=False,
+            level=0,
+            order=0,
+        )
+    ]
+    rule = RenameRule(
+        start=1,
+        width=2,
+        separator="-",
+        mode="default",
+        template="{num}-{name}",
+        strip_prefix=True,
+        sort_mode="manual",
+    )
+
+    preview = build_preview(items, rule)
+
+    assert preview[0].target_name == "01-cover.png"
+
+
+def test_build_preview_uses_custom_template(tmp_path: Path):
+    items = [
+        RenameItem(
+            id="1",
+            path=tmp_path / "cover.png",
+            original_name="cover.png",
+            is_dir=False,
+            level=0,
+            order=0,
+        )
+    ]
+    rule = RenameRule(
+        start=3,
+        width=2,
+        separator="-",
+        mode="custom",
+        template="Chapter-{num}-{name}",
+        strip_prefix=False,
+        sort_mode="manual",
+    )
+
+    preview = build_preview(items, rule)
+
+    assert preview[0].target_name == "Chapter-03-cover.png"
