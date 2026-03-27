@@ -32,9 +32,11 @@ def reindex_items(items):
 
 
 def sort_items(items, sort_mode):
-    if sort_mode == "natural":
+    if sort_mode == "自然排序":
         items.sort(key=lambda item: natural_sort_key(item.path.name))
-    elif sort_mode == "modified":
+    elif sort_mode == "导入顺序":
+        pass  # keep original order
+    elif sort_mode == "修改时间":
         items.sort(key=lambda item: item.path.stat().st_mtime)
 
     reindex_items(items)

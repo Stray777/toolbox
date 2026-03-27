@@ -34,8 +34,7 @@ class RenameToolView(ttk.Frame):
         self.strip_prefix_var = tk.BooleanVar(value=self.controller.rule.strip_prefix)
         self._build_import_area()
         self._build_rule_panel()
-        self._build_result_tree()
-        self._build_action_bar()
+        self._build_bottom_container()
         self.refresh()
 
     def refresh(self):
@@ -133,16 +132,21 @@ class RenameToolView(ttk.Frame):
         form.columnconfigure(1, weight=1)
         form.columnconfigure(3, weight=1)
 
-    def _build_result_tree(self):
-        frame = ttk.LabelFrame(self, text="结果预览", style="TLabelFrame")
-        frame.pack(fill="both", expand=True, pady=(0, 12))
+    def _build_bottom_container(self):
+        container = ttk.Frame(self, style="TFrame")
+        container.pack(fill="both", expand=True, pady=(0, 12))
+        container.rowconfigure(0, weight=1)
+        container.columnconfigure(0, weight=1)
+
+        result_frame = ttk.LabelFrame(container, text="结果预览", style="TLabelFrame")
+        result_frame.grid(row=0, column=0, sticky="nsew", padx=0, pady=0)
         issue_label = ttk.Label(
-            frame, textvariable=self.issue_var,
+            result_frame, textvariable=self.issue_var,
             foreground=C["error"], font=FONT["body_sm"],
         )
         issue_label.pack(fill="x", padx=16, pady=(14, 0))
         self.tree_widget = ttk.Treeview(
-            frame, columns=("status",), show="tree headings",
+            result_frame, columns=("status",), show="tree headings",
             selectmode="extended", style="Treeview",
         )
         self.tree_widget.heading("#0", text="结果")
@@ -155,17 +159,16 @@ class RenameToolView(ttk.Frame):
         self.tree_widget.bind("<ButtonPress-1>", self._begin_drag)
         self.tree_widget.bind("<ButtonRelease-1>", self._complete_drag)
 
-    def _build_action_bar(self):
-        frame = ttk.Frame(self, style="TFrame")
-        frame.pack(fill="x")
-        ttk.Label(frame, textvariable=self.status_var, style="Secondary.TLabel").pack(side="left")
-        ttk.Button(frame, text="撤销上一步", style="TButton", command=self._undo_last_batch).pack(side="right")
-        self.execute_button = ttk.Button(frame, text="执行重命名", style="Primary.TButton", command=self._execute)
+        action_bar = ttk.Frame(container, style="TFrame")
+        action_bar.grid(row=1, column=0, sticky="ew", pady=(8, 0))
+        ttk.Label(action_bar, textvariable=self.status_var, style="Secondary.TLabel").pack(side="left")
+        ttk.Button(action_bar, text="撤销上一步", style="TButton", command=self._undo_last_batch).pack(side="right")
+        self.execute_button = ttk.Button(action_bar, text="执行重命名", style="Primary.TButton", command=self._execute)
         self.execute_button.pack(side="right", padx=(0, 8))
-        ttk.Button(frame, text="减少缩进", style="TButton", command=self._outdent_selected).pack(side="right", padx=(0, 8))
-        ttk.Button(frame, text="增加缩进", style="TButton", command=self._indent_selected).pack(side="right", padx=(0, 8))
-        ttk.Button(frame, text="下移", style="TButton", command=self._move_down_selected).pack(side="right", padx=(0, 8))
-        ttk.Button(frame, text="上移", style="TButton", command=self._move_up_selected).pack(side="right", padx=(0, 8))
+        ttk.Button(action_bar, text="减少缩进", style="TButton", command=self._outdent_selected).pack(side="right", padx=(0, 8))
+        ttk.Button(action_bar, text="增加缩进", style="TButton", command=self._indent_selected).pack(side="right", padx=(0, 8))
+        ttk.Button(action_bar, text="下移", style="TButton", command=self._move_down_selected).pack(side="right", padx=(0, 8))
+        ttk.Button(action_bar, text="上移", style="TButton", command=self._move_up_selected).pack(side="right", padx=(0, 8))
 
     def _grid_labeled_entry(self, parent, row, label, variable):
         ttk.Label(parent, text=label, style="Secondary.TLabel").grid(row=row, column=0, sticky="w", padx=(0, 8), pady=4)
