@@ -54,6 +54,16 @@ def execute_rename_batch(pairs: Iterable[Tuple[Path, Path]]) -> List[Tuple[Path,
     return rename_pairs
 
 
+def undo_rename_batch(entries: Iterable[Tuple[Path, Path]]) -> List[Tuple[Path, Path]]:
+    reverse_pairs = []
+
+    for old_path, new_path in entries:
+        if new_path.exists():
+            reverse_pairs.append((new_path, old_path))
+
+    return execute_rename_batch(reverse_pairs)
+
+
 def _mark_duplicate_targets(preview_items: List[PreviewItem]) -> None:
     grouped = {}
 
