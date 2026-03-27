@@ -48,3 +48,37 @@ def test_build_preview_generates_nested_numbering(tmp_path: Path):
         "01-01-image_a.png",
         "01-02-image_b.png",
     ]
+
+
+def test_build_preview_marks_duplicate_targets_as_conflicts(tmp_path: Path):
+    items = [
+        RenameItem(
+            id="1",
+            path=tmp_path / "a.txt",
+            original_name="same.txt",
+            is_dir=False,
+            level=0,
+            order=0,
+        ),
+        RenameItem(
+            id="2",
+            path=tmp_path / "b.txt",
+            original_name="same.txt",
+            is_dir=False,
+            level=0,
+            order=1,
+        ),
+    ]
+    rule = RenameRule(
+        start=1,
+        width=0,
+        separator="",
+        mode="custom",
+        template="{name}",
+        strip_prefix=False,
+        sort_mode="manual",
+    )
+
+    preview = build_preview(items, rule)
+
+    assert [item.status for item in preview] == ["conflict", "conflict"]
