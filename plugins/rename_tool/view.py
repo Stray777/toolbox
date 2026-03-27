@@ -67,16 +67,21 @@ class RenameToolView(ttk.Frame):
         self.status_var.set(self.controller.status_message)
 
     def _build_import_area(self):
-        frame = ttk.LabelFrame(self, text="导入", style="TLabelFrame")
+        # Use tk.LabelFrame instead of ttk.LabelFrame so tkinterdnd2
+        # drop_target_register/dnd_bind methods work correctly
+        frame = tk.LabelFrame(self, text="导入", padx=0, pady=0)
         frame.pack(fill="x", pady=(0, 12))
-        self.drop_hint = ttk.Label(
+        frame.configure(relief="flat", background=C["surface"])
+        self.drop_hint = tk.Label(
             frame,
             text="将文件或文件夹拖放到此处，或使用下方按钮导入。",
-            style="Secondary.TLabel",
+            font=FONT["body_sm"],
+            foreground=C["text_secondary"],
+            background=C["surface"],
         )
         self.drop_hint.pack(anchor="w", padx=16, pady=(14, 10))
 
-        button_row = ttk.Frame(frame, style="TFrame")
+        button_row = tk.Frame(frame, background=C["surface"])
         button_row.pack(fill="x", padx=12, pady=(0, 14))
         ttk.Button(button_row, text="导入文件", style="TButton", command=self._import_files).pack(side="left")
         ttk.Button(button_row, text="导入文件夹", style="TButton", command=self._import_folder).pack(side="left", padx=(8, 0))
