@@ -57,3 +57,41 @@ def test_controller_assigns_unique_ids_across_multiple_imports(tmp_path):
     controller.import_paths([second])
 
     assert [item.id for item in controller.items] == ["1", "2"]
+
+
+def test_controller_indent_items_updates_nested_numbering_for_multiple_items(tmp_path):
+    controller = RenameController()
+    parent = tmp_path / "chapter"
+    child_a = tmp_path / "image-a.png"
+    child_b = tmp_path / "image-b.png"
+    parent.mkdir()
+    child_a.write_text("a", encoding="utf-8")
+    child_b.write_text("b", encoding="utf-8")
+
+    controller.import_paths([parent, child_a, child_b])
+    controller.indent_items(["2", "3"])
+
+    assert [item.target_name for item in controller.preview_items] == [
+        "01-chapter",
+        "01-01-image-a.png",
+        "01-02-image-b.png",
+    ]
+
+
+def test_controller_move_items_before_reorders_selected_block(tmp_path):
+    controller = RenameController()
+    paths = []
+    for name in ("a.txt", "b.txt", "c.txt", "d.txt"):
+        path = tmp_path / name
+        path.write_text(name, encoding="utf-8")
+        paths.append(path)
+
+    controller.import_paths(paths)
+    controller.move_items_before(["3", "4"], "1")
+
+    assert [item.path.name for item in controller.items] == [
+        "c.txt",
+        "d.txt",
+        "a.txt",
+        "b.txt",
+    ]

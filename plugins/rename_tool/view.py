@@ -3,7 +3,7 @@ from pathlib import Path
 from tkinter import filedialog, ttk
 
 from core.dnd_adapter import normalize_drop_paths
-from plugins.rename_tool.tree_view import build_tree_rows
+from plugins.rename_tool.tree_view import build_issue_summary, build_tree_rows
 
 try:
     from tkinterdnd2 import DND_FILES
@@ -22,6 +22,8 @@ class RenameToolView(ttk.Frame):
         self.tree_widget = None
         self.execute_button = None
         self.drop_hint = None
+        self.issue_var = tk.StringVar(value="")
+        self._drag_item_id = None
         self.status_var = tk.StringVar(value="Ready")
         self.start_var = tk.StringVar(value=str(self.controller.rule.start))
         self.width_var = tk.StringVar(value=str(self.controller.rule.width))
@@ -60,6 +62,7 @@ class RenameToolView(ttk.Frame):
         if self.execute_button is not None:
             self.execute_button.configure(state="disabled" if has_invalid or not rows else "normal")
 
+        self.issue_var.set(build_issue_summary(self.controller.preview_items))
         self.status_var.set(self.controller.status_message)
 
     def _build_import_area(self):
@@ -124,14 +127,18 @@ class RenameToolView(ttk.Frame):
     def _build_result_tree(self):
         frame = ttk.LabelFrame(self, text="Result Preview")
         frame.pack(fill="both", expand=True, pady=(0, 12))
-        self.tree_widget = ttk.Treeview(frame, columns=("status",), show="tree headings", selectmode="browse")
+        issue_label = ttk.Label(frame, textvariable=self.issue_var, foreground="#b91c1c")
+        issue_label.pack(fill="x", padx=12, pady=(12, 0))
+        self.tree_widget = ttk.Treeview(frame, columns=("status",), show="tree headings", selectmode="extended")
         self.tree_widget.heading("#0", text="Result")
         self.tree_widget.heading("status", text="Status")
         self.tree_widget.column("#0", width=520, stretch=True)
         self.tree_widget.column("status", width=120, stretch=False, anchor="center")
-        self.tree_widget.tag_configure("conflict", foreground="#b91c1c")
-        self.tree_widget.tag_configure("invalid", foreground="#b91c1c")
+        self.tree_widget.tag_configure("conflict", foreground="#991b1b", background="#fee2e2")
+        self.tree_widget.tag_configure("invalid", foreground="#991b1b", background="#fee2e2")
         self.tree_widget.pack(fill="both", expand=True, padx=12, pady=12)
+        self.tree_widget.bind("<ButtonPress-1>", self._begin_drag)
+        self.tree_widget.bind("<ButtonRelease-1>", self._complete_drag)
 
     def _build_action_bar(self):
         frame = ttk.Frame(self)
@@ -183,28 +190,31 @@ class RenameToolView(ttk.Frame):
         selection = self.tree_widget.selection()
         return selection[0] if selection else None
 
+    def _selected_item_ids(self):
+        return list(self.tree_widget.selection())
+
     def _move_up_selected(self):
-        item_id = self._selected_item_id()
-        if item_id:
-            self.controller.move_item_up(item_id)
+        item_ids = self._selected_item_ids()
+        if item_ids:
+            self.controller.move_items_up(item_ids)
             self.refresh()
 
     def _move_down_selected(self):
-        item_id = self._selected_item_id()
-        if item_id:
-            self.controller.move_item_down(item_id)
+        item_ids = self._selected_item_ids()
+        if item_ids:
+            self.controller.move_items_down(item_ids)
             self.refresh()
 
     def _indent_selected(self):
-        item_id = self._selected_item_id()
-        if item_id:
-            self.controller.indent_item(item_id)
+        item_ids = self._selected_item_ids()
+        if item_ids:
+            self.controller.indent_items(item_ids)
             self.refresh()
 
     def _outdent_selected(self):
-        item_id = self._selected_item_id()
-        if item_id:
-            self.controller.outdent_item(item_id)
+        item_ids = self._selected_item_ids()
+        if item_ids:
+            self.controller.outdent_items(item_ids)
             self.refresh()
 
     def _execute(self):
@@ -218,4 +228,32 @@ class RenameToolView(ttk.Frame):
     def _handle_drop(self, event):
         paths = [Path(path) for path in normalize_drop_paths(event.data)]
         self.controller.import_paths(paths)
+        self.refresh()
+
+    def _begin_drag(self, event):
+        self._drag_item_id = self.tree_widget.identify_row(event.y)
+
+    def _complete_drag(self, event):
+        if not self._drag_item_id:
+            return
+
+        target_id = self.tree_widget.identify_row(event.y)
+        moving_ids = self._selected_item_ids()
+
+        if not target_id or not moving_ids or target_id in moving_ids:
+            self._drag_item_id = None
+            return
+
+        bbox = self.tree_widget.bbox(target_id)
+        drop_before = True
+        if bbox:
+            midpoint = bbox[1] + bbox[3] / 2
+            drop_before = event.y < midpoint
+
+        if drop_before:
+            self.controller.move_items_before(moving_ids, target_id)
+        else:
+            self.controller.move_items_after(moving_ids, target_id)
+
+        self._drag_item_id = None
         self.refresh()

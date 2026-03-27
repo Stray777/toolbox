@@ -2,7 +2,7 @@ from core.models import RenameItem
 from core.natural_sort import natural_sort_key
 
 
-def build_items_from_paths(paths, sort_mode):
+def build_items_from_paths(paths, sort_mode, start_id=1):
     ordered_paths = list(paths)
 
     if sort_mode == "natural":
@@ -11,7 +11,7 @@ def build_items_from_paths(paths, sort_mode):
         ordered_paths.sort(key=lambda current: current.stat().st_mtime)
 
     items = []
-    for index, path in enumerate(ordered_paths, start=1):
+    for index, path in enumerate(ordered_paths, start=start_id):
         items.append(
             RenameItem(
                 id=str(index),
@@ -19,7 +19,7 @@ def build_items_from_paths(paths, sort_mode):
                 original_name=path.name,
                 is_dir=path.is_dir(),
                 level=0,
-                order=index - 1,
+                order=index - start_id,
             )
         )
 
@@ -29,3 +29,12 @@ def build_items_from_paths(paths, sort_mode):
 def reindex_items(items):
     for index, item in enumerate(items):
         item.order = index
+
+
+def sort_items(items, sort_mode):
+    if sort_mode == "natural":
+        items.sort(key=lambda item: natural_sort_key(item.path.name))
+    elif sort_mode == "modified":
+        items.sort(key=lambda item: item.path.stat().st_mtime)
+
+    reindex_items(items)

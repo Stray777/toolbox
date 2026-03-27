@@ -4,7 +4,7 @@ from core.models import RenameRule
 from core.rename_engine import build_preview, execute_rename_batch, undo_rename_batch
 from core.settings_store import JsonSettingsStore
 from core.undo_store import FileUndoStore
-from plugins.rename_tool.actions import build_items_from_paths, reindex_items
+from plugins.rename_tool.actions import build_items_from_paths, reindex_items, sort_items
 
 
 class MemoryStore:
@@ -28,6 +28,7 @@ class RenameController:
         self.rule = RenameRule.default()
         self.preview_items = []
         self.status_message = "Ready"
+        self.next_item_id = 1
         self._load_settings()
 
     def import_paths(self, paths):
@@ -41,7 +42,9 @@ class RenameController:
                 seen.add(resolved)
                 deduped_paths.append(Path(path))
 
-        self.items.extend(build_items_from_paths(deduped_paths, "import"))
+        new_items = build_items_from_paths(deduped_paths, "import", start_id=self.next_item_id)
+        self.next_item_id += len(new_items)
+        self.items.extend(new_items)
         self._apply_sort_mode()
         self.refresh_preview()
         self.status_message = "Imported {0} item(s)".format(len(deduped_paths))
@@ -51,38 +54,87 @@ class RenameController:
         self._save_settings()
 
     def indent_item(self, item_id):
-        item = self._get_item(item_id)
-        index = self._index_for(item_id)
-        if index > 0:
-            item.level = min(item.level + 1, self.items[index - 1].level + 1)
-            self.rule.sort_mode = "manual"
-            self.refresh_preview()
+        self.indent_items([item_id])
 
     def outdent_item(self, item_id):
-        item = self._get_item(item_id)
-        item.level = max(0, item.level - 1)
+        self.outdent_items([item_id])
+
+    def move_item_up(self, item_id):
+        self.move_items_up([item_id])
+
+    def move_item_down(self, item_id):
+        self.move_items_down([item_id])
+
+    def indent_items(self, item_ids):
+        if not item_ids:
+            return
+
+        indices = self._indices_for(item_ids)
+        original_levels = [item.level for item in self.items]
+
+        for index in indices:
+            if index == 0:
+                continue
+            item = self.items[index]
+            allowed_level = original_levels[index - 1] + 1
+            item.level = min(item.level + 1, allowed_level)
+
         self.rule.sort_mode = "manual"
         self.refresh_preview()
 
-    def move_item_up(self, item_id):
-        index = self._index_for(item_id)
-        if index > 0:
-            self.items[index - 1], self.items[index] = self.items[index], self.items[index - 1]
+    def outdent_items(self, item_ids):
+        if not item_ids:
+            return
+
+        for index in self._indices_for(item_ids):
+            item = self.items[index]
+            item.level = max(0, item.level - 1)
+
+        self.rule.sort_mode = "manual"
+        self.refresh_preview()
+
+    def move_items_up(self, item_ids):
+        selected = set(item_ids)
+        if not selected:
+            return
+
+        moved = False
+        for index in range(1, len(self.items)):
+            if self.items[index].id in selected and self.items[index - 1].id not in selected:
+                self.items[index - 1], self.items[index] = self.items[index], self.items[index - 1]
+                moved = True
+
+        if moved:
             reindex_items(self.items)
             self.rule.sort_mode = "manual"
             self.refresh_preview()
 
-    def move_item_down(self, item_id):
-        index = self._index_for(item_id)
-        if index < len(self.items) - 1:
-            self.items[index + 1], self.items[index] = self.items[index], self.items[index + 1]
+    def move_items_down(self, item_ids):
+        selected = set(item_ids)
+        if not selected:
+            return
+
+        moved = False
+        for index in range(len(self.items) - 2, -1, -1):
+            if self.items[index].id in selected and self.items[index + 1].id not in selected:
+                self.items[index], self.items[index + 1] = self.items[index + 1], self.items[index]
+                moved = True
+
+        if moved:
             reindex_items(self.items)
             self.rule.sort_mode = "manual"
             self.refresh_preview()
+
+    def move_items_before(self, moving_ids, target_id):
+        self._move_items_relative(moving_ids, target_id, before=True)
+
+    def move_items_after(self, moving_ids, target_id):
+        self._move_items_relative(moving_ids, target_id, before=False)
 
     def clear_items(self):
         self.items = []
         self.preview_items = []
+        self.next_item_id = 1
         self.status_message = "Cleared"
 
     def update_rule(self, **changes):
@@ -113,6 +165,7 @@ class RenameController:
         entries = [(Path(entry["old_path"]), Path(entry["new_path"])) for entry in payload["entries"]]
         undo_rename_batch(entries)
         self.items = build_items_from_paths([old_path for old_path, _new_path in entries], "import")
+        self.next_item_id = len(self.items) + 1
         self._apply_sort_mode()
         self.refresh_preview()
         self.status_message = "Undo completed"
@@ -129,20 +182,16 @@ class RenameController:
                 return index
         raise KeyError("Unknown item id: {0}".format(item_id))
 
+    def _indices_for(self, item_ids):
+        lookup = set(item_ids)
+        return [index for index, item in enumerate(self.items) if item.id in lookup]
+
     def _apply_sort_mode(self):
         if self.rule.sort_mode == "manual":
             reindex_items(self.items)
             return
 
-        if self.rule.sort_mode == "natural":
-            self.items.sort(key=lambda item: item.path.name.lower())
-            self.items.sort(key=lambda item: item.path.name)
-            self.items.sort(key=lambda item: item.path.name)
-            self.items = build_items_from_paths([item.path for item in self.items], "natural")
-        elif self.rule.sort_mode == "modified":
-            self.items = build_items_from_paths([item.path for item in self.items], "modified")
-        else:
-            self.items = build_items_from_paths([item.path for item in self.items], "import")
+        sort_items(self.items, self.rule.sort_mode)
 
     def _ensure_preview_is_runnable(self):
         if not self.preview_items:
@@ -177,6 +226,29 @@ class RenameController:
                 "sort_mode": self.rule.sort_mode,
             }
         )
+
+    def _move_items_relative(self, moving_ids, target_id, before):
+        moving_lookup = set(moving_ids)
+        if not moving_lookup or target_id in moving_lookup:
+            return
+
+        moving_items = [item for item in self.items if item.id in moving_lookup]
+        remaining_items = [item for item in self.items if item.id not in moving_lookup]
+
+        target_index = None
+        for index, item in enumerate(remaining_items):
+            if item.id == target_id:
+                target_index = index
+                break
+
+        if target_index is None:
+            raise KeyError("Unknown target id: {0}".format(target_id))
+
+        insert_at = target_index if before else target_index + 1
+        self.items = remaining_items[:insert_at] + moving_items + remaining_items[insert_at:]
+        reindex_items(self.items)
+        self.rule.sort_mode = "manual"
+        self.refresh_preview()
 
 
 def build_undo_payload(pairs):

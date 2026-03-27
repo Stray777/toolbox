@@ -21,3 +21,12 @@ def build_tree_rows(preview_items):
         )
         for item in preview_items
     ]
+
+
+def build_issue_summary(preview_items):
+    issues = [item for item in preview_items if item.status != "ok"]
+    if not issues:
+        return ""
+
+    messages = sorted({item.message or item.status for item in issues})
+    return "{0} issue(s): {1}".format(len(issues), "; ".join(messages))
