@@ -9,4 +9,4 @@ class PluginSpec:
 
 
 def build_default_registry() -> List[PluginSpec]:
-    return [PluginSpec(plugin_id="rename_tool", title="Batch Rename")]
+    return [PluginSpec(plugin_id="rename_tool", title="批量重命名")]

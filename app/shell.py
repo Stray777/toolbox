@@ -33,7 +33,7 @@ class ToolboxShell:
             self.root = TkinterDnD.Tk()
         else:
             self.root = tk.Tk()
-        self.root.title("Toolbox")
+        self.root.title("工具箱")
         self.root.geometry("1024x720")
         self.root.minsize(900, 600)
 

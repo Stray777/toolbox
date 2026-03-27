@@ -24,7 +24,7 @@ class RenameToolView(ttk.Frame):
         self.drop_hint = None
         self.issue_var = tk.StringVar(value="")
         self._drag_item_id = None
-        self.status_var = tk.StringVar(value="Ready")
+        self.status_var = tk.StringVar(value="就绪")
         self.start_var = tk.StringVar(value=str(self.controller.rule.start))
         self.width_var = tk.StringVar(value=str(self.controller.rule.width))
         self.separator_var = tk.StringVar(value=self.controller.rule.separator)
@@ -66,55 +66,55 @@ class RenameToolView(ttk.Frame):
         self.status_var.set(self.controller.status_message)
 
     def _build_import_area(self):
-        frame = ttk.LabelFrame(self, text="Import")
+        frame = ttk.LabelFrame(self, text="导入")
         frame.pack(fill="x", pady=(0, 12))
         self.drop_hint = ttk.Label(
             frame,
-            text="Drop files or folders here, or use the buttons below.",
+            text="将文件或文件夹拖放到此处，或使用下方按钮导入。",
         )
         self.drop_hint.pack(anchor="w", padx=12, pady=(12, 8))
 
         button_row = ttk.Frame(frame)
         button_row.pack(fill="x", padx=12, pady=(0, 12))
-        ttk.Button(button_row, text="Import Files", command=self._import_files).pack(side="left")
-        ttk.Button(button_row, text="Import Folder", command=self._import_folder).pack(side="left", padx=(8, 0))
-        ttk.Button(button_row, text="Clear", command=self._clear_items).pack(side="left", padx=(8, 0))
+        ttk.Button(button_row, text="导入文件", command=self._import_files).pack(side="left")
+        ttk.Button(button_row, text="导入文件夹", command=self._import_folder).pack(side="left", padx=(8, 0))
+        ttk.Button(button_row, text="清空", command=self._clear_items).pack(side="left", padx=(8, 0))
 
         if DND_FILES is not None and hasattr(frame, "drop_target_register"):
             frame.drop_target_register(DND_FILES)
             frame.dnd_bind("<<Drop>>", self._handle_drop)
-            self.drop_hint.configure(text="Drop files or folders here, or use the buttons below.")
+            self.drop_hint.configure(text="将文件或文件夹拖放到此处，或使用下方按钮导入。")
         else:
-            self.drop_hint.configure(text="Drag-and-drop becomes available when tkinterdnd2 is installed.")
+            self.drop_hint.configure(text="拖放功能需要在安装 tkinterdnd2 后方可使用。")
 
     def _build_rule_panel(self):
-        frame = ttk.LabelFrame(self, text="Rules")
+        frame = ttk.LabelFrame(self, text="规则")
         frame.pack(fill="x", pady=(0, 12))
         form = ttk.Frame(frame)
         form.pack(fill="x", padx=12, pady=12)
 
-        self._grid_labeled_entry(form, 0, "Start", self.start_var)
-        self._grid_labeled_entry(form, 1, "Width", self.width_var)
-        self._grid_labeled_entry(form, 2, "Separator", self.separator_var)
-        self._grid_labeled_entry(form, 3, "Template", self.template_var)
+        self._grid_labeled_entry(form, 0, "起始编号", self.start_var)
+        self._grid_labeled_entry(form, 1, "位数", self.width_var)
+        self._grid_labeled_entry(form, 2, "分隔符", self.separator_var)
+        self._grid_labeled_entry(form, 3, "模板", self.template_var)
 
-        ttk.Label(form, text="Sort").grid(row=0, column=2, sticky="w", padx=(16, 8))
+        ttk.Label(form, text="排序").grid(row=0, column=2, sticky="w", padx=(16, 8))
         sort_box = ttk.Combobox(
             form,
             textvariable=self.sort_mode_var,
             state="readonly",
-            values=("natural", "import", "modified", "manual"),
+            values=("自然排序", "导入顺序", "修改时间", "手动排序"),
             width=14,
         )
         sort_box.grid(row=0, column=3, sticky="ew")
 
         ttk.Checkbutton(
             form,
-            text="Remove numeric prefix",
+            text="移除数字前缀",
             variable=self.strip_prefix_var,
         ).grid(row=1, column=2, columnspan=2, sticky="w", padx=(16, 0))
 
-        ttk.Button(form, text="Apply Rules", command=self._apply_rules).grid(
+        ttk.Button(form, text="应用规则", command=self._apply_rules).grid(
             row=3,
             column=2,
             columnspan=2,
@@ -125,13 +125,13 @@ class RenameToolView(ttk.Frame):
         form.columnconfigure(3, weight=1)
 
     def _build_result_tree(self):
-        frame = ttk.LabelFrame(self, text="Result Preview")
+        frame = ttk.LabelFrame(self, text="结果预览")
         frame.pack(fill="both", expand=True, pady=(0, 12))
         issue_label = ttk.Label(frame, textvariable=self.issue_var, foreground="#b91c1c")
         issue_label.pack(fill="x", padx=12, pady=(12, 0))
         self.tree_widget = ttk.Treeview(frame, columns=("status",), show="tree headings", selectmode="extended")
-        self.tree_widget.heading("#0", text="Result")
-        self.tree_widget.heading("status", text="Status")
+        self.tree_widget.heading("#0", text="结果")
+        self.tree_widget.heading("status", text="状态")
         self.tree_widget.column("#0", width=520, stretch=True)
         self.tree_widget.column("status", width=120, stretch=False, anchor="center")
         self.tree_widget.tag_configure("conflict", foreground="#991b1b", background="#fee2e2")
@@ -144,13 +144,13 @@ class RenameToolView(ttk.Frame):
         frame = ttk.Frame(self)
         frame.pack(fill="x")
         ttk.Label(frame, textvariable=self.status_var).pack(side="left")
-        ttk.Button(frame, text="Undo Last", command=self._undo_last_batch).pack(side="right")
-        self.execute_button = ttk.Button(frame, text="Execute Rename", command=self._execute)
+        ttk.Button(frame, text="撤销上一步", command=self._undo_last_batch).pack(side="right")
+        self.execute_button = ttk.Button(frame, text="执行重命名", command=self._execute)
         self.execute_button.pack(side="right", padx=(0, 8))
-        ttk.Button(frame, text="Outdent", command=self._outdent_selected).pack(side="right", padx=(0, 8))
-        ttk.Button(frame, text="Indent", command=self._indent_selected).pack(side="right", padx=(0, 8))
-        ttk.Button(frame, text="Down", command=self._move_down_selected).pack(side="right", padx=(0, 8))
-        ttk.Button(frame, text="Up", command=self._move_up_selected).pack(side="right", padx=(0, 8))
+        ttk.Button(frame, text="减少缩进", command=self._outdent_selected).pack(side="right", padx=(0, 8))
+        ttk.Button(frame, text="增加缩进", command=self._indent_selected).pack(side="right", padx=(0, 8))
+        ttk.Button(frame, text="下移", command=self._move_down_selected).pack(side="right", padx=(0, 8))
+        ttk.Button(frame, text="上移", command=self._move_up_selected).pack(side="right", padx=(0, 8))
 
     def _grid_labeled_entry(self, parent, row, label, variable):
         ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", padx=(0, 8), pady=4)

@@ -29,4 +29,4 @@ def build_issue_summary(preview_items):
         return ""
 
     messages = sorted({item.message or item.status for item in issues})
-    return "{0} issue(s): {1}".format(len(issues), "; ".join(messages))
+    return "{0} 个问题: {1}".format(len(issues), "; ".join(messages))

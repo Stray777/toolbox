@@ -27,7 +27,7 @@ class RenameController:
         self.undo_store = undo_store or MemoryStore()
         self.rule = RenameRule.default()
         self.preview_items = []
-        self.status_message = "Ready"
+        self.status_message = "就绪"
         self.next_item_id = 1
         self._load_settings()
 
@@ -47,7 +47,7 @@ class RenameController:
         self.items.extend(new_items)
         self._apply_sort_mode()
         self.refresh_preview()
-        self.status_message = "Imported {0} item(s)".format(len(deduped_paths))
+        self.status_message = "已导入 {0} 个项目".format(len(deduped_paths))
 
     def refresh_preview(self):
         self.preview_items = build_preview(self.items, self.rule)
@@ -135,7 +135,7 @@ class RenameController:
         self.items = []
         self.preview_items = []
         self.next_item_id = 1
-        self.status_message = "Cleared"
+        self.status_message = "已清空"
 
     def update_rule(self, **changes):
         for key, value in changes.items():
@@ -154,12 +154,12 @@ class RenameController:
             item_from_preview(preview_item, index)
             for index, preview_item in enumerate(self.preview_items)
         ]
-        self.status_message = "Rename completed"
+        self.status_message = "重命名完成"
 
     def undo_last_batch(self):
         payload = self.undo_store.load()
         if not payload:
-            self.status_message = "No undo batch available"
+            self.status_message = "没有可撤销的操作"
             return
 
         entries = [(Path(entry["old_path"]), Path(entry["new_path"])) for entry in payload["entries"]]
@@ -168,7 +168,7 @@ class RenameController:
         self.next_item_id = len(self.items) + 1
         self._apply_sort_mode()
         self.refresh_preview()
-        self.status_message = "Undo completed"
+        self.status_message = "撤销完成"
 
     def _get_item(self, item_id):
         for item in self.items:
